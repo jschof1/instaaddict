@@ -251,7 +251,11 @@ and a successful read-only launch probe are not a new completed Instagram run.
 Opened-post and video hearts can expose `content-desc="Liked"` while
 `selected=false`. Their state checks use the exact heart labels `Like`, `Liked`
 and `Unlike`. A missing control or unfamiliar label is unknown: it cannot confirm
-a like, authorize an initial toggle or authorize a fallback heart click. Offline
+a like, authorize an initial toggle or authorize a fallback heart click. When a
+like state stays unreadable, or a profile does not load after 24 seconds, the worker
+saves the screen's XML hierarchy to private `growth/ui-captures` (folder 700, files
+600; at most 6 per run and 60 kept). Review them before changing a selector, then
+delete them; they contain other accounts' public profile text. Offline
 regression checks establish this selector contract; they do not establish the
 outcome of earlier failed attempts or validate a live engagement run.
 
