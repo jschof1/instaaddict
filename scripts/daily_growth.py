@@ -407,7 +407,8 @@ def run_session(repo, account, growth, additional=False):
         print("Skipped: need 8 GiB free before starting Android.")
         return 0
     sdk = Path.home() / "Library/Android/sdk"
-    env = dict(os.environ, ADB_USB="0", ANDROID_HOME=str(sdk), INSTAADDICT_NO_TELEGRAM_INBOX="1", PYTHONUNBUFFERED="1")
+    env = dict(os.environ, ADB_USB="0", ANDROID_HOME=str(sdk), INSTAADDICT_NO_TELEGRAM_INBOX="1", PYTHONUNBUFFERED="1",
+               INSTAADDICT_UI_CAPTURE_DIR=str(growth / "ui-captures"))
     env["PATH"] = str(sdk / "platform-tools") + ":" + str(sdk / "emulator") + ":/opt/homebrew/bin:" + env.get("PATH", "/usr/bin:/bin")
     adb = str(sdk / "platform-tools/adb")
     def adb_call(*args, timeout=10):

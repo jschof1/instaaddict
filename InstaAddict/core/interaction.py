@@ -14,6 +14,7 @@ import spintax
 from colorama import Fore, Style
 
 from InstaAddict.core import storage
+from InstaAddict.core.ui_capture import capture_ui
 from InstaAddict.core.device_facade import (
     DeviceFacade,
     Location,
@@ -415,6 +416,7 @@ def interact_with_user(
             else:
                 # Nothing was tapped, so skipping this post is safe; the run continues.
                 logger.warning("Like state unreadable; skipped this post without acting.")
+                capture_ui(device, "like-state-unreadable")
 
             if opened_post_view and already_liked is not None:
                 if comment_percentage != 0 and can_comment(

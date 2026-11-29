@@ -17,6 +17,7 @@ from langdetect import detect
 from InstaAddict.core.config import get_time_last_save
 from InstaAddict.core.device_facade import Timeout
 from InstaAddict.core.resources import ResourceID as resources
+from InstaAddict.core.ui_capture import capture_ui
 from InstaAddict.core.utils import random_sleep  # noqa: F401
 from InstaAddict.core.views import FollowStatus, ProfileView
 
@@ -677,6 +678,7 @@ class Filter:
                     logger.warning(
                         "Profile not fully loaded after 24s. Skipping profile."
                     )
+                    capture_ui(device, "profile-not-loaded")
                     unloaded_profile = Profile(
                         mutual_friends=None,
                         follow_button_text=FollowStatus.NONE,
