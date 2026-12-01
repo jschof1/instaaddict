@@ -161,6 +161,12 @@ LaunchAgent is renamed `*.moved-to-macbook-20261123`). The LaunchAgent runs the 
 through `mac-resource-guard run --light --wait 60`; a refusal skips that day without
 starting it. The launcher uses hardware graphics (`-gpu host`, 3 GB, 4 cores); software
 rendering on the mini made Instagram take minutes to open and tripped the watchdog.
+Since 1 December 2026 it also passes `-feature -Vulkan`, which keeps hardware GLES but
+turns off host Vulkan emulation. On 30 November the emulator aborted on a host Metal
+assertion (`commit command buffer with uncommitted encoder`) just after Instagram
+created a Vulkan instance. A boot-only check confirmed the emulator reports Vulkan as
+disabled. The guest still advertises Vulkan package features, so only a scheduled run
+shows whether Instagram then runs without that abort.
 
 The MacBook runtime checkout is `~/GitHub/instaaddict`. The old
 `~/Documents/GitHub/instaaddict` path is a symlink to that same checkout, including
