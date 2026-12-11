@@ -2820,13 +2820,23 @@ class OpenedPostView:
 
     def _is_video_liked(self) -> Tuple[Optional[bool], Optional[DeviceFacade.View]]:
         """
-        Check if video has been liked
+        Check if video has been liked.
+
+        Reels show like_button. Instagram 457 opens profile-grid videos in the
+        feed layout, whose heart is row_feed_button_like (10 Dec 2026 captures).
+        A feed heart is read only when it is the only one on screen, so a
+        neighbouring post's heart can never stand in for this one.
         """
         like_button = self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON)
         )
         if like_button.exists():
             return self._opened_like_state(like_button), like_button
+        feed_button = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
+        )
+        if feed_button.exists() and feed_button.count_items() == 1:
+            return self._opened_like_state(feed_button), feed_button
         return None, None
 
     def _has_tags(self) -> bool:
@@ -2854,10 +2864,13 @@ class OpenedPostView:
             logger.info("Liking video.")
             obj.double_click()
             UniversalActions.detect_block(self.device)
-            if not sidebar.exists():
+            liked, like_button = self._is_video_liked()
+            # Tap to reveal the sidebar only when the heart is not readable yet;
+            # the feed layout already shows it, and a tap there just toggles sound.
+            if liked is None and not sidebar.exists():
                 logger.debug("Showing sidebar...")
                 obj.click()
-            liked, like_button = self._is_video_liked()
+                liked, like_button = self._is_video_liked()
             if liked is False:
                 logger.info("Double click failed, clicking on the little heart ❤️.")
                 if like_button is not None:
