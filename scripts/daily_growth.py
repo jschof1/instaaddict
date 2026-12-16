@@ -321,7 +321,7 @@ def run_comment_phase(repo, account, growth, day, env, vm, started, log):
             raise RuntimeError("Log size limit")
 
     check()
-    helper = subprocess.Popen([str(repo / ".venv/bin/python"), "-u", str(repo / "scripts/public_comments.py"),
+    helper = subprocess.Popen([sys.executable, "-u", str(repo / "scripts/public_comments.py"),
                                "--account", account.name, "--day", day, "--repo", str(repo)],
                               cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=log,
                               stderr=subprocess.STDOUT, start_new_session=True)
@@ -531,7 +531,7 @@ def run_session(repo, account, growth, additional=False):
                 journal["reservedLikeBudget"] = len(targets) * conf["likes-count"]
                 write_json(journal_path, journal)
                 write_json(state_path, journal)
-                bot = subprocess.Popen([str(repo / ".venv/bin/python"), "-u", "run.py", "--config", str(config_path)], cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
+                bot = subprocess.Popen([sys.executable, "-u", "run.py", "--config", str(config_path)], cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True)
                 lines = queue.Queue()
                 def drain():
                     for line in bot.stdout:

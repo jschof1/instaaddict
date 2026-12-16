@@ -130,7 +130,8 @@ charged as `alreadyPosted` without typing. XML evidence is private in
 
 The bot's saved job must be new, match this config, finish successfully with
 zero recoveries/crashes and zero unexpected actions before comments can start.
-The helper runs under `.venv/bin/python` in the same owned emulator session.
+The helper runs under the worker's own interpreter (`sys.executable`) in the same
+owned emulator session.
 When the follow queue is empty or its budget used, eligible prepared comments
 can run alone. There is no additional schedule. A started day still prevents
 another same-day run.
@@ -174,6 +175,12 @@ the single account directory. Use the runtime path for the LaunchAgent's argumen
 working directory and log paths. On 24 November the Documents-based configuration
 failed before Python started: launchd reported `Operation not permitted` and exit 78.
 A shell check of the worker alone does not detect that background access failure.
+The worker starts the bot (`run.py`) and the public comments helper with its own
+interpreter (`sys.executable`), not `<checkout>/.venv/bin/python`, so the Python
+environment may live outside the checkout. The daily LaunchAgent runs
+`~/.local/share/instaaddict-runtime/python/bin/python`; the bot and helper inherit
+that interpreter. That environment needs the checkout's requirements installed.
+After moving it, update the LaunchAgent's Python path rather than the scripts.
 Validate a changed installation through a separate, temporary LaunchAgent with
 the same executable, environment and working directory, replacing the worker's
 `run` subcommand with `status`. Remove the temporary service after its exit and
