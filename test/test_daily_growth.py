@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import importlib.util
 from pathlib import Path
 from subprocess import CalledProcessError
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -454,6 +455,7 @@ class DailyGrowthTests(unittest.TestCase):
                 if command[0].endswith("Start Android.command"):
                     return emulator
                 if "run.py" in command:
+                    self.assertEqual(command[0], sys.executable)
                     config = command[command.index("--config") + 1]
                     journal = daily.read_json(next((growth / "days").glob("*.json")))
                     self.assertEqual(journal["reservedLikeBudget"], 2)
@@ -462,7 +464,7 @@ class DailyGrowthTests(unittest.TestCase):
                         record["job_metrics"]["blogger"]["status"] = "running"
                     daily.write_json(account / "sessions.json", [record])
                     return bot
-                self.assertTrue(command[0].endswith(".venv/bin/python"))
+                self.assertEqual(command[0], sys.executable)
                 self.assertTrue(command[2].endswith("scripts/public_comments.py"))
                 self.assertIsNone(emulator.poll())  # same owned VM, before cleanup
                 self.assertEqual(kwargs["env"]["ADB_USB"], "0")
