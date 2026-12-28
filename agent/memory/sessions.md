@@ -1414,3 +1414,14 @@
   deferred:
     - scheduled-weekend-instagram-engagement-verification
   key_fact: "A shared ADB server can ignore a vendor key supplied by a later client. A dedicated loopback port and explicit SDK path passed an authenticated host-GPU boot check before any Instagram action."
+
+- date: 2026-12-28
+  executor: Codex
+  tasks: []
+  done:
+    - removed-video-fallback-taps-and-bounded-confirmation-reads
+    - rejected-multiple-reel-hearts-and-captured-failed-confirmations
+    - verified-110-guarded-tests-and-92-subtests
+  deferred:
+    - verify-next-authorised-automatic-session-after-safety-review
+  key_fact: "A delayed heart label can make a second tap unsafe. Confirm through fresh reads and keep failed confirmations held."

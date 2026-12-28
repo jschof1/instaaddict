@@ -2820,13 +2820,25 @@ class OpenedPostView:
 
     def _is_video_liked(self) -> Tuple[Optional[bool], Optional[DeviceFacade.View]]:
         """
-        Check if video has been liked
+        Check if video has been liked.
+
+        Reels show like_button. Instagram 457 opens profile-grid videos in the
+        feed layout, whose heart is row_feed_button_like (10 Dec 2026 captures).
+        A feed heart is read only when it is the only one on screen, so a
+        neighbouring post's heart can never stand in for this one.
         """
         like_button = self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON)
         )
         if like_button.exists():
+            if like_button.count_items() != 1:
+                return None, None
             return self._opened_like_state(like_button), like_button
+        feed_button = self.device.find(
+            resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
+        )
+        if feed_button.exists() and feed_button.count_items() == 1:
+            return self._opened_like_state(feed_button), feed_button
         return None, None
 
     def _has_tags(self) -> bool:
@@ -2837,36 +2849,36 @@ class OpenedPostView:
         return self.has_tags
 
     def like_video(self) -> bool:
-        """
-        Like the video with a double click and check if it's liked
-        :return: video has been liked
-        :rtype: bool
-        """
-        initial_state, _ = self._is_video_liked()
+        initial_state, initial_button = self._is_video_liked()
+        if initial_button is None:
+            return False
         if initial_state is not False:
             return initial_state is True
-        sidebar = self.device.find(
-            resourceIdMatches=case_insensitive_re(ResourceID.UFI_STACK)
-        )
-        liked = False
+
         full_screen, obj = self._is_video_in_fullscreen()
-        if full_screen:
-            logger.info("Liking video.")
-            obj.double_click()
-            UniversalActions.detect_block(self.device)
-            if not sidebar.exists():
-                logger.debug("Showing sidebar...")
-                obj.click()
+        if not full_screen:
+            return False
+
+        logger.info("Liking video.")
+        obj.double_click()
+
+        UniversalActions.detect_block(self.device)
+        # The double tap is the only write. Everything below only reads the UI:
+        # a second tap could undo a like that is just slow to show.
+        max_reads = 4
+        for attempt in range(max_reads):
+            if attempt:
+                sleep(1)
             liked, like_button = self._is_video_liked()
-            if liked is False:
-                logger.info("Double click failed, clicking on the little heart ❤️.")
-                if like_button is not None:
-                    like_button.click()
-                    UniversalActions.detect_block(self.device)
-                else:
-                    logger.error("We are seeing another video.")
-                liked, _ = self._is_video_liked()
-        return liked is True
+            if like_button is None or (liked is not True and liked is not False):
+                logger.warning("Can't confirm video like: like state is unknown.")
+                return False
+            if liked:
+                logger.info("Video like confirmed.")
+                return True
+
+        logger.warning("Can't confirm video like: still shown as not liked.")
+        return False
 
     def _getListViewLikers(self):
         for _ in range(2):
