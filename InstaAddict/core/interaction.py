@@ -412,6 +412,7 @@ def interact_with_user(
                     register_like(device, session_state)
                     number_of_liked += 1
                 else:
+                    capture_ui(device, "like-confirmation-failed")
                     logger.warning("Fail to like post. Let's continue...")
             else:
                 # Nothing was tapped, so skipping this post is safe; the run continues.

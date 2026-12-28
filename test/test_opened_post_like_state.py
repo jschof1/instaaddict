@@ -10,6 +10,7 @@ class OpenedPostLikeStateTests(unittest.TestCase):
         self.view = object.__new__(OpenedPostView)
         self.view.device = MagicMock()
         self.button = MagicMock()
+        self.button.count_items.return_value = 1
         self.button.exists.return_value = True
         # Observed accessibility shape: content-desc="Liked", selected="false".
         self.button.get_selected.return_value = False
@@ -24,6 +25,12 @@ class OpenedPostLikeStateTests(unittest.TestCase):
                 self.view.device.find.return_value = self.button
                 self.assertIs(self.view._is_video_liked()[0], expected)
         self.button.get_selected.assert_not_called()
+
+    def test_multiple_reel_hearts_are_ambiguous(self):
+        self.button.count_items.return_value = 2
+        self.view.device.find.return_value = self.button
+        self.assertEqual(self.view._is_video_liked(), (None, None))
+        self.button.get_desc.assert_not_called()
 
     def test_missing_post_and_video_buttons_are_unknown(self):
         with patch.object(self.view, "_get_post_like_button", return_value=None):

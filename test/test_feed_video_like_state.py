@@ -88,19 +88,19 @@ class FeedVideoLikeStateTests(unittest.TestCase):
 
     def test_feed_video_like_double_taps_once_without_extra_taps(self):
         view = opened_view(hierarchy("Like"))
-        states = iter([(False, None), (True, None)])
+        states = iter([(False, object()), (True, object())])
         with patch.object(OpenedPostView, "_is_video_liked", lambda self: next(states)), \
                 patch("InstaAddict.core.views.UniversalActions.detect_block"):
             self.assertIs(view.like_video(), True)
         self.assertEqual(view.device.taps, [("double_click", APP + "video_container")])
 
-    def test_unreadable_after_double_tap_reveals_sidebar_once_then_rereads(self):
+    def test_unreadable_after_double_tap_stops_without_sidebar_tap(self):
         view = opened_view(hierarchy())
-        states = iter([(False, None), (None, None), (True, None)])
+        states = iter([(False, object()), (None, None)])
         with patch.object(OpenedPostView, "_is_video_liked", lambda self: next(states)), \
                 patch("InstaAddict.core.views.UniversalActions.detect_block"):
-            self.assertIs(view.like_video(), True)
-        self.assertEqual(view.device.taps, [("double_click", APP + "video_container"), ("click", APP + "video_container")])
+            self.assertIs(view.like_video(), False)
+        self.assertEqual(view.device.taps, [("double_click", APP + "video_container")])
 
 
 if __name__ == "__main__":
