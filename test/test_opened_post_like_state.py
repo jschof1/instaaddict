@@ -23,7 +23,11 @@ class OpenedPostLikeStateTests(unittest.TestCase):
                 with patch.object(self.view, "_get_post_like_button", return_value=self.button):
                     self.assertIs(self.view._is_post_liked()[0], expected)
                 self.view.device.find.return_value = self.button
-                self.assertIs(self.view._is_video_liked()[0], expected)
+                # Every find returns this button, so the video read sees a Reels
+                # viewer heart. Its "Like" label shows on liked Reels too (31 Dec
+                # 2026), so there it is unknown.
+                video_expected = None if label == "Like" else expected
+                self.assertIs(self.view._is_video_liked()[0], video_expected)
         self.button.get_selected.assert_not_called()
 
     def test_multiple_reel_hearts_are_ambiguous(self):
@@ -92,14 +96,14 @@ class OpenedPostLikeStateTests(unittest.TestCase):
                 self.assertIs(self.view.like_video(), result)
         self.view.device.find.assert_not_called()
 
-    def test_video_after_double_tap_never_retries_unknown_or_liked(self):
+    def test_video_after_heart_tap_never_retries_unknown_or_liked(self):
         for state, result in [(True, True), (None, False)]:
             self.button.reset_mock()
             media = MagicMock()
             with self.subTest(state=state), patch.object(self.view, "_is_video_liked", side_effect=[(False, self.button), (state, self.button)]), patch.object(self.view, "_is_video_in_fullscreen", return_value=(True, media)), patch("InstaAddict.core.views.UniversalActions.detect_block"):
                 self.assertIs(self.view.like_video(), result)
-            media.double_click.assert_called_once()
-            self.button.click.assert_not_called()
+            self.button.click.assert_called_once()
+            media.double_click.assert_not_called()
 
 
 if __name__ == "__main__":

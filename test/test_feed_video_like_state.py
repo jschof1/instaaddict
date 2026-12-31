@@ -83,24 +83,40 @@ class FeedVideoLikeStateTests(unittest.TestCase):
     def test_unfamiliar_feed_label_stays_unknown(self):
         self.assertIsNone(opened_view(hierarchy("Like this post"))._is_video_liked()[0])
 
-    def test_reel_heart_still_wins_over_feed_heart(self):
-        self.assertIs(opened_view(hierarchy("Like", reel_heart="Liked"))._is_video_liked()[0], True)
+    def test_reel_heart_liked_label_reads_liked(self):
+        self.assertIs(opened_view(hierarchy(reel_heart="Liked"))._is_video_liked()[0], True)
 
-    def test_feed_video_like_double_taps_once_without_extra_taps(self):
+    def test_reel_viewer_like_label_is_unknown_not_unliked(self):
+        # 31 Dec 2026 watched test: the Reels viewer heart of a liked Reel (red,
+        # 9 likes) read content-desc "Like", selected and checked false.
+        for feed_hearts in ((), ("Like",)):
+            with self.subTest(feed_hearts=feed_hearts):
+                view = opened_view(hierarchy(*feed_hearts, reel_heart="Like"))
+                self.assertEqual(view._is_video_liked(), (None, None))
+
+    def test_reel_viewer_like_label_never_taps(self):
+        view = opened_view(hierarchy(reel_heart="Like"))
+        with patch("InstaAddict.core.views.UniversalActions.detect_block"):
+            self.assertIs(view.like_video(), False)
+        self.assertEqual(view.device.taps, [])
+
+    def test_feed_video_like_taps_the_feed_heart_once(self):
         view = opened_view(hierarchy("Like"))
-        states = iter([(False, object()), (True, object())])
+        heart = view.device.find(resourceIdMatches=APP + "row_feed_button_like")
+        states = iter([(False, heart), (True, heart)])
         with patch.object(OpenedPostView, "_is_video_liked", lambda self: next(states)), \
                 patch("InstaAddict.core.views.UniversalActions.detect_block"):
             self.assertIs(view.like_video(), True)
-        self.assertEqual(view.device.taps, [("double_click", APP + "video_container")])
+        self.assertEqual(view.device.taps, [("click", APP + "row_feed_button_like")])
 
-    def test_unreadable_after_double_tap_stops_without_sidebar_tap(self):
-        view = opened_view(hierarchy())
-        states = iter([(False, object()), (None, None)])
+    def test_unreadable_after_heart_tap_stops_without_another_tap(self):
+        view = opened_view(hierarchy("Like"))
+        heart = view.device.find(resourceIdMatches=APP + "row_feed_button_like")
+        states = iter([(False, heart), (None, None)])
         with patch.object(OpenedPostView, "_is_video_liked", lambda self: next(states)), \
                 patch("InstaAddict.core.views.UniversalActions.detect_block"):
             self.assertIs(view.like_video(), False)
-        self.assertEqual(view.device.taps, [("double_click", APP + "video_container")])
+        self.assertEqual(view.device.taps, [("click", APP + "row_feed_button_like")])
 
 
 if __name__ == "__main__":

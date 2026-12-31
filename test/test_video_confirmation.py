@@ -23,9 +23,9 @@ class LikeVideoTests(unittest.TestCase):
         # Extra reads raise StopIteration, so the read count is bounded.
         self.post._is_video_liked = MagicMock(side_effect=reads)
 
-    def assert_only_one_double_tap(self):
-        self.assertEqual(self.video.mock_calls, [call.double_click()])
-        self.assertEqual(self.heart.mock_calls, [])
+    def assert_only_one_heart_tap(self):
+        self.assertEqual(self.heart.mock_calls, [call.click()])
+        self.assertEqual(self.video.mock_calls, [])
         self.assertEqual(self.post.device.mock_calls, [])
 
     def assert_no_taps(self):
@@ -43,7 +43,7 @@ class LikeVideoTests(unittest.TestCase):
 
         self.assertIs(self.post.like_video(), True)
 
-        self.assert_only_one_double_tap()
+        self.assert_only_one_heart_tap()
         self.assertEqual(self.sleep.call_count, 2)
         self.assertEqual(
             self.detect_block.call_args_list, [call(self.post.device)]
@@ -54,20 +54,21 @@ class LikeVideoTests(unittest.TestCase):
 
         self.assertIs(self.post.like_video(), False)
 
-        self.assert_only_one_double_tap()
+        self.assert_only_one_heart_tap()
         self.assertEqual(self.post._is_video_liked.call_count, 5)
         self.assertEqual(self.sleep.call_count, 3)
 
-    def test_unknown_or_missing_after_double_tap_fails_closed(self):
+    def test_unknown_or_missing_after_heart_tap_fails_closed(self):
         for read in ((None, None), (None, self.heart), (False, None), (True, None)):
             with self.subTest(read=read):
                 self.video.reset_mock()
+                self.heart.reset_mock()
                 self.sleep.reset_mock()
                 self.set_reads((False, self.heart), read)
 
                 self.assertIs(self.post.like_video(), False)
 
-                self.assert_only_one_double_tap()
+                self.assert_only_one_heart_tap()
                 self.sleep.assert_not_called()
 
     def test_initial_true_or_unknown_never_taps(self):
@@ -96,7 +97,7 @@ class LikeVideoTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "blocked"):
             self.post.like_video()
 
-        self.assert_only_one_double_tap()
+        self.assert_only_one_heart_tap()
 
 
 if __name__ == "__main__":

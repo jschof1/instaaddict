@@ -2822,10 +2822,15 @@ class OpenedPostView:
         """
         Check if video has been liked.
 
-        Reels show like_button. Instagram 457 opens profile-grid videos in the
-        feed layout, whose heart is row_feed_button_like (10 Dec 2026 captures).
-        A feed heart is read only when it is the only one on screen, so a
-        neighbouring post's heart can never stand in for this one.
+        Instagram 457 opens profile-grid videos in the feed layout, whose heart
+        is row_feed_button_like (10 Dec 2026 captures); its label reads Like or
+        Liked straight after a like. A feed heart is read only when it is the
+        only one on screen, so a neighbouring post's heart can never stand in
+        for this one.
+
+        The full-screen Reels viewer's like_button keeps the label "Like" on a
+        Reel that is already liked, with selected and checked false (31 Dec 2026
+        watched test). There "Like" is unknown, never "not liked".
         """
         like_button = self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.LIKE_BUTTON)
@@ -2833,7 +2838,9 @@ class OpenedPostView:
         if like_button.exists():
             if like_button.count_items() != 1:
                 return None, None
-            return self._opened_like_state(like_button), like_button
+            if self._opened_like_state(like_button) is True:
+                return True, like_button
+            return None, None
         feed_button = self.device.find(
             resourceIdMatches=case_insensitive_re(ResourceID.ROW_FEED_BUTTON_LIKE)
         )
@@ -2855,15 +2862,19 @@ class OpenedPostView:
         if initial_state is not False:
             return initial_state is True
 
-        full_screen, obj = self._is_video_in_fullscreen()
+        full_screen, _ = self._is_video_in_fullscreen()
         if not full_screen:
             return False
 
-        logger.info("Liking video.")
-        obj.double_click()
+        # Only the feed heart can read "not liked", so initial_button is that
+        # heart. Tap it once rather than double tapping the video: the bot's
+        # double tap can reach Instagram as two single taps, and the first opens
+        # the Reels viewer, where the like state can't be read (31 Dec 2026).
+        logger.info("Liking video via the little heart ❤️.")
+        initial_button.click()
 
         UniversalActions.detect_block(self.device)
-        # The double tap is the only write. Everything below only reads the UI:
+        # That tap is the only write. Everything below only reads the UI:
         # a second tap could undo a like that is just slow to show.
         max_reads = 4
         for attempt in range(max_reads):

@@ -1425,3 +1425,14 @@
   deferred:
     - verify-next-authorised-automatic-session-after-safety-review
   key_fact: "A delayed heart label can make a second tap unsafe. Confirm through fresh reads and keep failed confirmations held."
+
+- date: 2026-12-31
+  executor: Claude
+  tasks: []
+  done:
+    - watched-reel-test-confirmed-feed-heart-label-flips-to-liked-at-once
+    - reels-viewer-like-button-reads-like-on-a-liked-reel
+    - feed-videos-now-liked-with-one-feed-heart-tap
+  deferred:
+    - verify-next-authorised-automatic-session-after-safety-review
+  key_fact: "The Reels viewer heart says 'Like' even on a liked Reel, so it can't show 'not liked'. The bot's double tap can arrive as two single taps, and the first opens that viewer. Like feed videos with one tap on the feed heart."
