@@ -102,6 +102,16 @@ def android_storage_missing():
         return str(AVD_CONFIG)
 
 
+def lid_closed():
+    """True only when macOS reports a closed MacBook lid; no lid or no reading does not block a run."""
+    try:
+        output = subprocess.run(["/usr/sbin/ioreg", "-r", "-k", "AppleClamshellState", "-d", "1"],
+                                capture_output=True, text=True, timeout=10, check=True).stdout
+    except (subprocess.SubprocessError, OSError):
+        return False
+    return re.search(r'"AppleClamshellState"\s*=\s*Yes\b', output) is not None
+
+
 def notify(title, message):
     try:
         subprocess.run(["/usr/bin/osascript", "-e", "display notification " + json.dumps(message) + " with title " + json.dumps(title)],
@@ -393,6 +403,11 @@ def run_session(repo, account, growth, additional=False):
     if not targets and not (comments["enabled"] and comments["remaining"] and pending_comments):
         write_json(state_path, {"status": "queue_empty_or_budget_used", "checkedAt": now(), "totals": totals, "comments": comments})
         print("No fresh targets or daily budget remains. Refill the reviewed queue when empty.")
+        return 0
+    if lid_closed():
+        # A brief wake can launch this job, then sleep mid-boot despite caffeinate. No journal: a later slot runs normally.
+        write_json(state_path, {"status": "lid_closed_skipped", "checkedAt": now()})
+        print("Skipped: the MacBook lid is closed.")
         return 0
     missing = android_storage_missing()
     if missing:

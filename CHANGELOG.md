@@ -8,6 +8,7 @@
 - Documented daily result checks and replenishment of source-verified prospects and two prepared, post-specific public comments.
 
 ### Fixed
+- The macOS daily worker skips a launch while the MacBook lid is closed, before starting Android or journalling the day, so the 15:00 slot stays available.
 - Daily-worker comment lifecycle fixtures no longer expire against the real clock, so timeout, pause, cleanup and saved-job ordering tests continue to exercise their intended paths.
 
 ## v1.4.5 (2026-10-15) — Run Under systemd (Homelab B-77)

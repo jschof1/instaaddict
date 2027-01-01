@@ -221,7 +221,16 @@ entries or repeat historical comments. DMs, publishing and unfollows stay disabl
 
 The Mac must remain powered and its user logged in. A sleeping Mac runs
 the missed calendar job when it wakes; a powered-off Mac cannot run it. The
-worker prevents sleep only during a session.
+worker prevents sleep only during a session, and that cannot hold a closed-lid
+MacBook awake. On 1 January 2027 a brief notification wake launched the job with
+the lid closed; the Mac then slept for 208 seconds of a 209-second watchdog gap.
+
+Before starting Android or journalling the day, the worker reads
+`AppleClamshellState` from `ioreg`. A closed lid records `lid_closed_skipped` in
+`state.json` and exits 0, leaving targets and budgets untouched, so the 15:00 slot
+can run normally if the lid is then open. If both slots find it closed, that day
+has no run. This also applies when docked to an external display, and to
+`--additional-run`. An unreadable state does not block the run.
 
 Starting Android requires 8 GiB free; a run stops below a 3 GiB reserve. Each
 boot attempt has four minutes. If Android exits, times out or refuses ADB
@@ -244,9 +253,10 @@ When all startup attempts fail, Instagram never opened and nothing was reserved.
 The journal records `faultScope: "startup"`, `blocksFutureDays: false` and the
 untouched profiles under `releasedUntouchedTargets`. No `fault.json` is written,
 so the next day runs normally and those profiles stay in the queue. The
-scheduler also fires at 15:00; that launch does anything only when the day's
-first journal is such a startup-only fault, and then runs once as
-`days/YYYY-MM-DD-catchup.json` within the same daily caps. A day that
+scheduler also fires at 15:00; that launch does anything only when the day has no
+journal yet (an earlier skip), or when its first journal is such a startup-only
+fault. The latter runs once as `days/YYYY-MM-DD-catchup.json` within the same
+daily caps. A day that
 reserved, launched or observed any Instagram action is never launched again. Any fault
 after Android is ready still writes `fault.json` and holds later days for review.
 Between 24 October and 19 November 2026, a held pause stopped 27 scheduled runs,

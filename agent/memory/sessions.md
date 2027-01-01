@@ -1436,3 +1436,12 @@
   deferred:
     - verify-next-authorised-automatic-session-after-safety-review
   key_fact: "The Reels viewer heart says 'Like' even on a liked Reel, so it can't show 'not liked'. The bot's double tap can arrive as two single taps, and the first opens that viewer. Like feed videos with one tap on the feed heart."
+
+- date: 2027-01-01
+  executor: Claude
+  tasks: []
+  done:
+    - skipped-daily-worker-starts-while-the-macbook-lid-is-closed
+  deferred:
+    - verify-next-scheduled-session-with-the-lid-open
+  key_fact: "A notification wake can launch the daily job with the lid closed, and caffeinate cannot stop the Mac sleeping again. Check the lid before journalling so 15:00 stays available."

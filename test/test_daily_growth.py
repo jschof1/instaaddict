@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from contextlib import ExitStack
 import importlib.util
 from pathlib import Path
-from subprocess import CalledProcessError
+from subprocess import CalledProcessError, TimeoutExpired
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -167,6 +167,56 @@ class DailyGrowthTests(unittest.TestCase):
             self.assertEqual(list((growth / "days").glob("*.json")), [])
             self.assertFalse((growth / "fault.json").exists())
 
+    def test_lid_state_blocks_only_on_a_confirmed_closed_reading(self):
+        for output, expected in [('  "AppleClamshellCausesSleep" = No\n  "AppleClamshellState" = Yes\n', True),
+                                 ('  "AppleClamshellCausesSleep" = Yes\n  "AppleClamshellState" = No\n', False), ("", False)]:
+            with self.subTest(output=output), patch.object(daily.subprocess, "run", return_value=SimpleNamespace(stdout=output)):
+                self.assertIs(self.real_lid_closed(), expected)
+        for error in (CalledProcessError(1, "ioreg"), TimeoutExpired("ioreg", 10), FileNotFoundError()):
+            with self.subTest(error=error), patch.object(daily.subprocess, "run", side_effect=error):
+                self.assertIs(self.real_lid_closed(), False)
+
+    def test_closed_lid_skips_untouched_and_leaves_the_later_slot_available(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            repo, account, growth = self.lifecycle_fixture(directory)
+            self.startup_stack(stack, growth)
+            lid = stack.enter_context(patch.object(daily, "lid_closed", return_value=True))
+            run = stack.enter_context(patch.object(daily.subprocess, "run", return_value=SimpleNamespace(stdout="")))
+            emulators = [MagicMock() for _ in range(daily.BOOT_ATTEMPTS)]
+            for emulator in emulators:
+                emulator.poll.return_value = 1
+            spawn = stack.enter_context(patch.object(daily.subprocess, "Popen", side_effect=[MagicMock(), *emulators]))
+            stack.enter_context(patch.object(daily, "stop_process"))
+            queue_before = (growth / "queue.json").read_bytes()
+            self.assertEqual(daily.run_session(repo, account, growth), 0)
+            run.assert_not_called()
+            spawn.assert_not_called()
+            self.assertEqual(daily.read_json(growth / "state.json")["status"], "lid_closed_skipped")
+            self.assertEqual(list((growth / "days").glob("*.json")), [])
+            self.assertEqual(list(growth.glob("*.yml")), [])
+            self.assertEqual((growth / "queue.json").read_bytes(), queue_before)
+            self.assertFalse((growth / "fault.json").exists())
+            # The 15:00 launch with the lid open starts the day's first journal.
+            lid.return_value = False
+            daily.run_session(repo, account, growth)
+            day = datetime.now(daily.UK).date().isoformat()
+            self.assertEqual([p.name for p in (growth / "days").glob("*.json")], [day + ".json"])
+            self.assertEqual(spawn.call_count, 1 + daily.BOOT_ATTEMPTS)
+
+    def test_open_lid_never_reopens_a_started_or_held_day(self):
+        day = datetime.now(daily.UK).date().isoformat()
+        for name, value in [("days/" + day + ".json", {"day": day, "status": "fault", "targets": ["prospect"], "reservedLikeBudget": 2}),
+                            ("fault.json", {"reason": "held"}), ("paused.json", {"at": "now"})]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+                repo, account, growth = self.lifecycle_fixture(directory)
+                daily.write_json(growth / name, value)
+                lid = stack.enter_context(patch.object(daily, "lid_closed", return_value=False))
+                spawn = stack.enter_context(patch.object(daily.subprocess, "Popen"))
+                self.assertEqual(daily.run_session(repo, account, growth), 0)
+                lid.assert_not_called()
+                spawn.assert_not_called()
+                self.assertEqual(daily.read_json(growth / name), value)
+
     def test_bot_process_check_ignores_shells_that_mention_it(self):
         for line in ["/Users/jack/GitHub/instaaddict/.venv/bin/python -u run.py --config /x/2026.yml",
                      "python3 run.py --config a.yml", "/usr/bin/python3.12 /repo/run.py --config a.yml"]:
@@ -188,6 +238,10 @@ class DailyGrowthTests(unittest.TestCase):
         storage = patch.object(daily, "android_storage_missing", return_value=None)
         storage.start()
         self.addCleanup(storage.stop)
+        self.real_lid_closed = daily.lid_closed
+        lid = patch.object(daily, "lid_closed", return_value=False)
+        lid.start()
+        self.addCleanup(lid.stop)
 
     def lifecycle_fixture(self, directory):
         repo = Path(directory)
